@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepSeek Harness и MiMo Code — что это и как выбрать</title>
+  <meta name="description" content="Шпаргалка: как устроены ИИ-агенты DeepSeek Harness и MiMo Code, чем они отличаются, как установить и с чего начать.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FAF8F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#151719" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="DeepSeek Harness и MiMo Code — что это и как выбрать">
+  <meta property="og:description" content="Объяснение без лишних терминов: как устроены ИИ-агенты, чем они отличаются друг от друга и с чего начать, если вы никогда не работали в командной строке.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232B5B6C'/%3E%3Cpath d='M17 21h13a6 6 0 0 1 6 6v17a5 5 0 0 0-5-5H17z' fill='%23FFFFFF'/%3E%3Cpath d='M47 21H34a6 6 0 0 0-6 6v17a5 5 0 0 1 5-5h14z' fill='%23FFFFFF' opacity='.65'/%3E%3C/svg%3E">
+
+  <!-- Тема применяется до первой отрисовки, чтобы не было вспышки светлого фона -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('dsh-mimo-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'dark' || (!stored && prefersDark)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {
+        /* localStorage может быть недоступен — остаёмся на светлой теме */
+      }
+    })();
+  </script>
+
+  <style>
+    /* ==========================================================================
+       Палитра и типографика
+       ========================================================================== */
+    :root {
+      color-scheme: light;
+
+      --bg-page: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F2EFE9;
+      --bg-accent-soft: #ECF3F5;
+
+      --border-color: #E6E2DA;
+      --border-strong: #C9C3B8;
+
+      --text-primary: #1E2124;
+      --text-secondary: #4F555C;
+      --text-muted: #5C636B;
+
+      --accent: #2B5B6C;
+      --accent-hover: #214856;
+      --accent-contrast: #FFFFFF;
+
+      --feedback-correct-bg: #EDF4F0;
+      --feedback-correct-border: #B9D1C4;
+      --feedback-correct-text: #224638;
+
+      --feedback-amber-bg: #F6F1E7;
+      --feedback-amber-border: #DACAA9;
+      --feedback-amber-text: #4F3E1E;
+
+      --shadow-card: 0 1px 2px rgba(30, 33, 36, 0.04);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+
+      --bg-page: #151719;
+      --bg-card: #1E2124;
+      --bg-subtle: #24282C;
+      --bg-accent-soft: #1D2B31;
+
+      --border-color: #2E3338;
+      --border-strong: #454C54;
+
+      --text-primary: #E7E9EC;
+      --text-secondary: #A7AEB7;
+      --text-muted: #8D959F;
+
+      --accent: #6BA3B7;
+      --accent-hover: #82B5C7;
+      --accent-contrast: #151719;
+
+      --feedback-correct-bg: #1B2B24;
+      --feedback-correct-border: #315042;
+      --feedback-correct-text: #BBDDCF;
+
+      --feedback-amber-bg: #2B261C;
+      --feedback-amber-border: #52452B;
+      --feedback-amber-text: #E2D2B2;
+
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+
+    /* ==========================================================================
+       Базовые стили
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    h1, h2, h3, h4, p, ul, ol {
+      margin-top: 0;
+    }
+
+    h1, h2 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    summary:focus-visible,
+    [tabindex="-1"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -48px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      font-size: 14px;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       Верхняя служебная панель
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background-color: var(--bg-page);
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    @supports (background-color: color-mix(in srgb, #000 50%, transparent)) {
+      .topbar {
+        background-color: color-mix(in srgb, var(--bg-page) 92%, transparent);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+    }
+
+    .topbar-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.2;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-ghost svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Контейнер и секции
+       ========================================================================== */
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 20px 76px;
+    }
+
+    .section {
+      margin-top: 64px;
+      scroll-margin-top: 84px;
+    }
+
+    .section-header {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 26px;
+      line-height: 1.3;
+      margin-bottom: 10px;
+    }
+
+    .section-lead {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+      max-width: 720px;
+    }
+
+    /* ==========================================================================
+       Первый экран
+       ========================================================================== */
+    .hero {
+      padding-top: 4px;
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4.8vw, 40px);
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+
+    .hero-subtitle {
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 720px;
+      margin-bottom: 26px;
+    }
+
+    .short-answer-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .short-answer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .short-answer-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .short-answer-text {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      margin-bottom: 0;
+    }
+
+    .btn-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.2;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-copy:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-copy svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Три формата работы — быстрая карта продуктов */
+    .format-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .format-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .format-name {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .format-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    .anchor-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    .anchor-link {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.3;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .anchor-link:hover {
+      text-decoration: none;
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: var(--bg-accent-soft);
+    }
+
+    /* ==========================================================================
+       Сетки и карточки
+       ========================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .card-icon svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .card-text {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    /* Примеры */
+    .example-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .example-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .example-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .example-label--accent {
+      color: var(--accent);
+    }
+
+    .example-divider {
+      height: 1px;
+      background-color: var(--border-color);
+    }
+
+    /* Выноски */
+    .callout {
+      margin-top: 18px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .callout strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       Таблица сравнения
+       ========================================================================== */
+    .table-wrap {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      overflow-x: auto;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    .compare-table thead th {
+      padding: 13px 18px;
+      text-align: left;
+      vertical-align: bottom;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .compare-table tbody th,
+    .compare-table tbody td {
+      padding: 14px 18px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .compare-table tbody tr:last-child th,
+    .compare-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .compare-table tbody th {
+      width: 23%;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .compare-table tbody td {
+      color: var(--text-secondary);
+    }
+
+    .compare-table code,
+    .timeline-body code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    /* Как выбрать за полминуты */
+    .decision {
+      margin-top: 18px;
+      background-color: var(--bg-accent-soft);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px 22px;
+    }
+
+    .decision-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .decision-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .decision-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .decision-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+    }
+
+    /* ==========================================================================
+       Шаги первого запуска
+       ========================================================================== */
+    .timeline {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 16px;
+      align-items: start;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .timeline-num {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      line-height: 1.2;
+      color: var(--accent);
+    }
+
+    .timeline-body h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .timeline-body p {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    .timeline-body p + p {
+      margin-top: 8px;
+    }
+
+    .code-block {
+      margin: 10px 0;
+      padding: 11px 14px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+    }
+
+    .code-block code {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      padding: 0;
+      background: transparent;
+      color: var(--text-primary);
+      white-space: pre;
+      user-select: all;
+    }
+
+    /* ==========================================================================
+       Ограничения и проверка
+       ========================================================================== */
+    .checklist {
+      margin-top: 18px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .checklist-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .checklist-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist-list li {
+      position: relative;
+      padding-left: 22px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .checklist-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .limits-list {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .limits-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .limits-list li::before {
+      content: "—";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Частые вопросы
+       ========================================================================== */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .faq-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .faq-item summary {
+      list-style: none;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::marker {
+      content: "";
+    }
+
+    .faq-item summary:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .faq-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .faq-item[open] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-answer {
+      padding: 0 22px 20px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 0;
+    }
+
+    /* ==========================================================================
+       Тренажёр
+       ========================================================================== */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .quiz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .quiz-progress-bar {
+      width: 130px;
+      height: 4px;
+      background-color: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .quiz-progress-fill {
+      height: 100%;
+      background-color: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .quiz-question {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      margin-bottom: 22px;
+    }
+
+    .quiz-question:focus {
+      outline: none;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .quiz-btn {
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: left;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .quiz-btn[aria-disabled="false"]:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--accent);
+    }
+
+    .quiz-btn[aria-disabled="true"] {
+      cursor: default;
+    }
+
+    .quiz-btn.is-faded {
+      opacity: 0.55;
+    }
+
+    .quiz-btn.is-correct {
+      background-color: var(--feedback-correct-bg);
+      border-color: var(--feedback-correct-border);
+      color: var(--feedback-correct-text);
+      opacity: 1;
+    }
+
+    .quiz-btn.is-wrong {
+      background-color: var(--feedback-amber-bg);
+      border-color: var(--feedback-amber-border);
+      color: var(--feedback-amber-text);
+      opacity: 1;
+    }
+
+    .quiz-feedback {
+      margin-top: 18px;
+      padding: 15px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .quiz-feedback--correct {
+      background-color: var(--feedback-correct-bg);
+      border-color: var(--feedback-correct-border);
+      color: var(--feedback-correct-text);
+    }
+
+    .quiz-feedback--amber {
+      background-color: var(--feedback-amber-bg);
+      border-color: var(--feedback-amber-border);
+      color: var(--feedback-amber-text);
+    }
+
+    .quiz-feedback-title {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .quiz-actions {
+      margin-top: 18px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background-color: var(--accent);
+      color: var(--accent-contrast);
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .quiz-summary-score {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      margin-bottom: 10px;
+      color: var(--text-primary);
+    }
+
+    .quiz-summary-note {
+      font-size: 15px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .quiz-summary:focus {
+      outline: none;
+    }
+
+    .noscript-note {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       Подвал
+       ========================================================================== */
+    .footer {
+      margin-top: 72px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-color);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .footer-main {
+      margin-bottom: 10px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 0;
+    }
+
+    .sources {
+      list-style: none;
+      margin: 16px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      font-size: 13px;
+    }
+
+    .sources li {
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Адаптивность
+       ========================================================================== */
+    @media (max-width: 680px) {
+      .container {
+        padding: 32px 16px 56px;
+      }
+
+      .section {
+        margin-top: 48px;
+      }
+
+      .grid-2,
+      .format-strip,
+      .quiz-options {
+        grid-template-columns: 1fr;
+      }
+
+      .timeline-item {
+        grid-template-columns: 34px 1fr;
+        gap: 12px;
+        padding: 18px;
+      }
+
+      .quiz-card {
+        padding: 20px;
+      }
+
+      .short-answer-card {
+        padding: 18px;
+      }
+
+      .topbar-label {
+        font-size: 12px;
+      }
+
+      .btn-ghost span {
+        display: none;
+      }
+
+      .btn-ghost {
+        padding: 8px;
+      }
+
+      /* Таблица превращается в карточки на узких экранах */
+      .table-wrap {
+        background: none;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+      }
+
+      .compare-table,
+      .compare-table tbody,
+      .compare-table tr,
+      .compare-table th,
+      .compare-table td {
+        display: block;
+        width: auto;
+      }
+
+      .compare-table thead {
+        display: none;
+      }
+
+      .compare-table tbody tr {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-card);
+        margin-bottom: 12px;
+        padding: 4px 0;
+      }
+
+      .compare-table tbody th {
+        padding: 14px 18px 2px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--accent);
+      }
+
+      .compare-table tbody td {
+        border: 0;
+        padding: 4px 18px 12px;
+      }
+
+      .compare-table tbody td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+    }
+
+    /* ==========================================================================
+       Печать
+       ========================================================================== */
+    .print-head {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 16mm 14mm;
+      }
+
+      :root, [data-theme="dark"] {
+        --bg-page: #FFFFFF;
+        --bg-card: #FFFFFF;
+        --bg-subtle: #F7F6F3;
+        --bg-accent-soft: #F2F5F7;
+        --border-color: #D8D5CE;
+        --text-primary: #111111;
+        --text-secondary: #333333;
+        --text-muted: #444444;
+        --accent: #222222;
+        --shadow-card: none;
+      }
+
+      body {
+        background: #FFFFFF;
+        color: #111111;
+        font-size: 10.5pt;
+        line-height: 1.5;
+      }
+
+      .topbar,
+      .anchor-nav,
+      .btn-copy,
+      .quiz-section,
+      .faq-chevron,
+      .skip-link,
+      .no-print {
+        display: none !important;
+      }
+
+      .print-head {
+        display: block;
+        margin-bottom: 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #CCCCCC;
+      }
+
+      .print-head-title {
+        font-family: var(--font-serif);
+        font-size: 15pt;
+        margin-bottom: 2px;
+        color: #111111;
+      }
+
+      .print-head-meta {
+        font-size: 8.5pt;
+        color: #555555;
+        margin-bottom: 0;
+      }
+
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      .section {
+        margin-top: 26px;
+      }
+
+      .card,
+      .short-answer-card,
+      .format-card,
+      .callout,
+      .decision,
+      .checklist,
+      .timeline-item,
+      .faq-item,
+      .code-block {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+
+      /* Печать из узкого окна сохраняет настоящую таблицу */
+      .table-wrap {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        overflow: visible;
+      }
+
+      .compare-table {
+        display: table;
+        font-size: 9pt;
+      }
+
+      .compare-table thead {
+        display: table-header-group;
+      }
+
+      .compare-table tbody {
+        display: table-row-group;
+      }
+
+      .compare-table tbody tr {
+        display: table-row;
+        break-inside: avoid;
+      }
+
+      .compare-table tbody th,
+      .compare-table tbody td {
+        display: table-cell;
+        width: auto;
+      }
+
+      .compare-table tbody th {
+        width: 23%;
+      }
+
+      .compare-table tbody td::before {
+        content: none;
+      }
+
+      .footer {
+        margin-top: 28px;
+      }
+
+      .sources a::after {
+        content: " (" attr(href) ")";
+        font-size: 7.5pt;
+        color: #555555;
+        word-break: break-all;
+      }
+    }
+
+    /* ==========================================================================
+       Уважение к настройке «меньше движения»
+       ========================================================================== */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <!-- Верхняя служебная панель -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-label">Шпаргалка по ИИ-инструментам</div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-ghost" id="printBtn" aria-label="Печать или сохранение в PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>Печать / PDF</span>
+        </button>
+
+        <button type="button" class="btn-ghost" id="themeBtn" aria-label="Переключить светлую и тёмную тему">
+          <svg id="iconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <line x1="12" y1="2" x2="12" y2="4"></line>
+            <line x1="12" y1="20" x2="12" y2="22"></line>
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+            <line x1="2" y1="12" x2="4" y2="12"></line>
+            <line x1="20" y1="12" x2="22" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+          </svg>
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeLabel">Тёмная тема</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="main">
+    <!-- Шапка для печатной версии -->
+    <div class="print-head" aria-hidden="true">
+      <p class="print-head-title">DeepSeek Harness и MiMo Code — шпаргалка</p>
+      <p class="print-head-meta">Подготовлено совместно: Gemini (Neon) и DeepSeek · Проверено в декабре 2026 года</p>
+    </div>
+
+    <!-- Главный экран -->
+    <section class="hero">
+      <h1 class="hero-title">DeepSeek Harness и MiMo Code — что это и как выбрать</h1>
+      <p class="hero-subtitle">Объяснение без лишних терминов: как устроены ИИ-агенты, чем они отличаются друг от друга и с чего начать, если вы никогда не работали в командной строке.</p>
+
+      <div class="short-answer-card">
+        <div class="short-answer-head">
+          <span class="short-answer-label">Коротко</span>
+          <button type="button" class="btn-copy" data-copy-target="shortAnswerText" data-default-label="Скопировать" aria-label="Скопировать короткий ответ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Скопировать</span>
+          </button>
+        </div>
+        <p class="short-answer-text" id="shortAnswerText">Это ИИ-агенты: вы описываете задачу обычными словами, а они создают файлы в выбранной папке — страницу, калькулятор, памятку — проверяют результат и правят его по вашим замечаниям. В отличие от обычного чата, на выходе остаётся готовый рабочий файл, а не только текст ответа.</p>
+      </div>
+
+      <div class="format-strip" aria-label="Три формата работы">
+        <div class="format-card">
+          <span class="format-name">DeepSeek Harness</span>
+          <p class="format-text">Интерфейс в браузере, гибкая настройка под себя.</p>
+        </div>
+        <div class="format-card">
+          <span class="format-name">MiMo Code</span>
+          <p class="format-text">Терминал: лёгкий, быстрый, без отдельного окна.</p>
+        </div>
+        <div class="format-card">
+          <span class="format-name">MiMo Desktop</span>
+          <p class="format-text">Отдельное окно с предпросмотром файлов.</p>
+        </div>
+      </div>
+
+      <nav class="anchor-nav" aria-label="Навигация по разделам">
+        <a class="anchor-link" href="#basics">Как работают</a>
+        <a class="anchor-link" href="#compare">В чём разница</a>
+        <a class="anchor-link" href="#examples">Что можно сделать</a>
+        <a class="anchor-link" href="#first-step">Первый запуск</a>
+        <a class="anchor-link" href="#limits">Где ошибаются</a>
+        <a class="anchor-link" href="#faq">Вопросы</a>
+        <a class="anchor-link" href="#quiz">Тренажёр</a>
+      </nav>
+    </section>
+
+    <!-- 1. Общий принцип -->
+    <section class="section" id="basics" aria-labelledby="basics-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="basics-heading">Как они работают — в четырёх действиях</h2>
+        <p class="section-lead">Оба инструмента принадлежат к тому же классу, что Codex или Claude Code. Они переводят текстовое описание в готовые файлы и работают с целой папкой проекта, а не с одним абзацем в чате.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+          </div>
+          <h3 class="card-title">Собирают с нуля</h3>
+          <p class="card-text">Делают страницу-визитку, интерактивную памятку, калькулятор или мини-приложение по описанию на русском языке.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Сами ищут и чинят ошибки</h3>
+          <p class="card-text">Вносят правку в файлы, перепроверяют результат и доводят задачу до рабочего вида, а не ограничиваются советом.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Объясняют, что сделали</h3>
+          <p class="card-text">По просьбе рассказывают простыми словами, как устроена готовая страница и что изменилось в последней правке.</p>
+        </article>
+
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <h3 class="card-title">Работают с целой папкой</h3>
+          <p class="card-text">Видят структуру проекта и соседние файлы, поэтому удобно дорабатывать вещь шаг за шагом, не пересобирая её заново.</p>
+        </article>
+      </div>
+
+      <div class="callout">
+        <strong>Разрешения и границы.</strong> DeepSeek Harness работает в пределах папки, которую вы открыли, и спрашивает подтверждение перед рискованными командами. Это не отменяет полезную привычку: перед крупной правкой скопируйте рабочую папку.
+      </div>
+    </section>
+
+    <!-- 2. Сравнение -->
+    <section class="section" id="compare" aria-labelledby="compare-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="compare-heading">В чём разница — по делу</h2>
+        <p class="section-lead">Коротко: DeepSeek Harness — гибкий агент с интерфейсом в браузере. MiMo Code — тот же класс инструментов, но для терминала. MiMo Desktop — окно для тех, кому терминал не нужен.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <caption class="visually-hidden">Сравнение DeepSeek Harness и линейки MiMo по практическим критериям</caption>
+          <thead>
+            <tr>
+              <th scope="col">Критерий</th>
+              <th scope="col">DeepSeek Harness</th>
+              <th scope="col">MiMo Code и MiMo Desktop</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Что это</th>
+              <td data-label="DeepSeek Harness">Локальный агент: работает с папкой проекта, интерфейс открывается в браузере. Есть предварительная настольная сборка.</td>
+              <td data-label="MiMo Code и MiMo Desktop">MiMo Code — агент для терминала. MiMo Desktop — отдельное приложение с предпросмотром файлов.</td>
+            </tr>
+            <tr>
+              <th scope="row">Как запускается</th>
+              <td data-label="DeepSeek Harness">Команда <code>dsh web</code> в терминале, затем адрес в браузере — обычно <code>127.0.0.1:3080</code>.</td>
+              <td data-label="MiMo Code и MiMo Desktop">Команда <code>mimo</code> в терминале (Code) или ярлык приложения (Desktop).</td>
+            </tr>
+            <tr>
+              <th scope="row">Что подготовить</th>
+              <td data-label="DeepSeek Harness">Node.js 24.9 или новее и доступ к модели: аккаунт или ключ провайдера.</td>
+              <td data-label="MiMo Code и MiMo Desktop">Node.js 20.10 или новее для Code; доступ к модели. Для Desktop — установщик и вход.</td>
+            </tr>
+            <tr>
+              <th scope="row">Лицензия и открытость</th>
+              <td data-label="DeepSeek Harness">MIT, исходники на GitHub. Развивается быстро: часто выходят предварительные сборки (rc).</td>
+              <td data-label="MiMo Code и MiMo Desktop">MiMo Code — MIT, построен на базе OpenCode и понимает его настройки. MiMo Desktop — клиент Xiaomi, первая версия.</td>
+            </tr>
+            <tr>
+              <th scope="row">Сильные стороны</th>
+              <td data-label="DeepSeek Harness">Плагины, скиллы, профили, изолированная среда (песочница) и подтверждение опасных команд — инструмент можно подогнать под себя.</td>
+              <td data-label="MiMo Code и MiMo Desktop">Code: лёгкий, живёт в терминале, помнит контекст проекта между сессиями. Desktop: предпросмотр Office и HTML, откат версий.</td>
+            </tr>
+            <tr>
+              <th scope="row">Кому подойдёт</th>
+              <td data-label="DeepSeek Harness">Тем, кто хочет гибкую настройку и работу в привычном браузере.</td>
+              <td data-label="MiMo Code и MiMo Desktop">Тем, кто живёт в терминале (Code), или хочет наглядное окно (Desktop).</td>
+            </tr>
+            <tr>
+              <th scope="row">Что учесть</th>
+              <td data-label="DeepSeek Harness">Настольная сборка предварительная: основной путь — браузер.</td>
+              <td data-label="MiMo Code и MiMo Desktop">Desktop в раннем доступе; Code требует привычки к терминалу.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="decision">
+        <p class="decision-title">Как выбрать за полминуты</p>
+        <ul class="decision-list">
+          <li>Нужен текст, план или разбор — обычный чат справится быстрее.</li>
+          <li>Нужен файл или страница без работы в консоли — DeepSeek Harness в браузере или MiMo Desktop.</li>
+          <li>Вы привыкли работать в терминале — MiMo Code.</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <strong>Образ из жизни.</strong> Обычный чат — консультант, который объясняет на словах. Эти инструменты — мастерские, где вещь собирают при вас: DeepSeek Harness — светлая мастерская с готовым верстаком, MiMo — мастерская с двумя входами, наглядным столом заказов и цехом.
+      </div>
+    </section>
+
+    <!-- 3. Примеры задач -->
+    <section class="section" id="examples" aria-labelledby="examples-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="examples-heading">Что можно сделать без опыта в программировании</h2>
+      </div>
+
+      <div class="grid-2">
+        <article class="card example-card">
+          <h3 class="card-title">Интерактивная шпаргалка или памятка</h3>
+          <div class="example-row">
+            <span class="example-label">Вы описываете</span>
+            <p class="card-text">Тему, структуру, желаемые цвета и просите добавить светлую и тёмную тему.</p>
+          </div>
+          <div class="example-divider" aria-hidden="true"></div>
+          <div class="example-row">
+            <span class="example-label example-label--accent">Что получаете</span>
+            <p class="card-text">Один HTML-файл, который открывается на телефоне и компьютере даже без интернета.</p>
+          </div>
+        </article>
+
+        <article class="card example-card">
+          <h3 class="card-title">Учебная игра или тренажёр</h3>
+          <div class="example-row">
+            <span class="example-label">Вы описываете</span>
+            <p class="card-text">Карточки для запоминания слов, тренажёр таблицы умножения или мини-тест для учеников.</p>
+          </div>
+          <div class="example-divider" aria-hidden="true"></div>
+          <div class="example-row">
+            <span class="example-label example-label--accent">Что получаете</span>
+            <p class="card-text">Рабочее приложение с вашими правилами, без рекламы и навязчивых подписок.</p>
+          </div>
+        </article>
+
+        <article class="card example-card">
+          <h3 class="card-title">Личный калькулятор или трекер</h3>
+          <div class="example-row">
+            <span class="example-label">Вы описываете</span>
+            <p class="card-text">Логику расчёта бюджета, списка покупок, планировщика поездки или дневника привычек.</p>
+          </div>
+          <div class="example-divider" aria-hidden="true"></div>
+          <div class="example-row">
+            <span class="example-label example-label--accent">Что получаете</span>
+            <p class="card-text">Компактный инструмент, который хранит данные прямо в вашем браузере.</p>
+          </div>
+        </article>
+
+        <article class="card example-card">
+          <h3 class="card-title">Аккуратная доработка готовой страницы</h3>
+          <div class="example-row">
+            <span class="example-label">Вы описываете</span>
+            <p class="card-text">Открываете папку с существующим файлом и просите укрупнить шрифт, поправить кнопку на телефоне или добавить версию для печати.</p>
+          </div>
+          <div class="example-divider" aria-hidden="true"></div>
+          <div class="example-row">
+            <span class="example-label example-label--accent">Что получаете</span>
+            <p class="card-text">Инструмент находит нужное место, вносит правку и сохраняет общую структуру.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Первый запуск -->
+    <section class="section" id="first-step" aria-labelledby="first-step-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="first-step-heading">Первый запуск: от установки до файла</h2>
+        <p class="section-lead">Пять шагов, которые проходят один раз. Дальше вы просто открываете папку и пишете задачу.</p>
+      </div>
+
+      <ol class="timeline">
+        <li class="timeline-item">
+          <div class="timeline-num" aria-hidden="true">01</div>
+          <div class="timeline-body">
+            <h3>Поставьте инструмент</h3>
+            <p>Для DeepSeek Harness нужен Node.js 24.9 или новее — установите его с nodejs.org, если он ещё не стоит. Затем в терминале:</p>
+            <pre class="code-block"><code>npm install -g @deepseek-ai/dsh</code></pre>
+            <p>Для MiMo Code достаточно Node.js 20.10 или новее и такой команды:</p>
+            <pre class="code-block"><code>npm install -g @mimo-ai/cli</code></pre>
+            <p>MiMo Desktop ставится обычным установщиком с официальной страницы проекта.</p>
+            <p>Если вы раньше не открывали терминал, попросите любой привычный чат с ИИ провести вас по установке Node.js и этой команды шаг за шагом — это займёт несколько минут.</p>
+          </div>
+        </li>
+
+        <li class="timeline-item">
+          <div class="timeline-num" aria-hidden="true">02</div>
+          <div class="timeline-body">
+            <h3>Запустите и подключите модель</h3>
+            <p>DeepSeek Harness запускается командой ниже: в терминале появится адрес, обычно <code>http://127.0.0.1:3080</code>, — откройте его в браузере.</p>
+            <pre class="code-block"><code>dsh web</code></pre>
+            <p>MiMo Code запускается командой <code>mimo</code>: откроется текстовый интерфейс прямо в терминале. Модель и ключ добавляются командой <code>mimo providers</code> (её же можно вызвать как <code>mimo auth</code>), а список доступных моделей покажет <code>mimo models</code>.</p>
+            <p>Окно терминала лучше не закрывать: в нём работает сам агент. Свернуть его можно — интерфейс продолжит работать.</p>
+          </div>
+        </li>
+
+        <li class="timeline-item">
+          <div class="timeline-num" aria-hidden="true">03</div>
+          <div class="timeline-body">
+            <h3>Создайте отдельную пустую папку</h3>
+            <p>Например, <code>test-project</code> на рабочем столе. Откройте в инструменте именно её — так он не затронет личные документы и фотографии. Это же место станет «песочницей» для первых опытов.</p>
+          </div>
+        </li>
+
+        <li class="timeline-item">
+          <div class="timeline-num" aria-hidden="true">04</div>
+          <div class="timeline-body">
+            <h3>Сформулируйте первую маленькую задачу</h3>
+            <p>Например: «Сделай одну HTML-страницу — личную памятку с тремя разделами, переключателем светлой и тёмной темы и чистой версией для печати. Всё в одном файле, без внешних библиотек, чтобы открывалось без интернета».</p>
+          </div>
+        </li>
+
+        <li class="timeline-item">
+          <div class="timeline-num" aria-hidden="true">05</div>
+          <div class="timeline-body">
+            <h3>Откройте результат и уточните детали</h3>
+            <p>Двойной щелчок по файлу — он откроется в браузере. Напишите, что хочется поменять: размер шрифта, оттенки, формулировки или отступы на мобильном экране.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout">
+        <strong>Главный приём.</strong> Если инструмент сделал что-то непонятное, прямо спросите в том же диалоге: «Объясни простыми словами, что ты сейчас изменил и зачем». Так вы сохраняете контроль над проектом и постепенно начинаете понимать его устройство.
+      </div>
+    </section>
+
+    <!-- 5. Где ошибаются -->
+    <section class="section" id="limits" aria-labelledby="limits-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="limits-heading">Где они ошибаются — и как это проверить</h2>
+        <p class="section-lead">Честный список ограничений. Это не повод отказываться от инструмента, а напоминание, на что смотреть при проверке.</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <h3 class="card-title">Усложняют простую задачу</h3>
+          <p class="card-text">Иногда тянут лишние библиотеки и структуру там, где хватило бы одного файла. Просьба «сделай всё в одном автономном файле» обычно сразу решает вопрос.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">Уверенно описывают непроверенное</h3>
+          <p class="card-text">Текст звучит убедительно, даже если кнопка на самом деле не нажимается. Критерий один: открыть результат и нажать на каждый элемент.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">Правка задевает соседнее</h3>
+          <p class="card-text">Меняя шапку, помощник иногда сдвигает соседний блок. Перед крупной правкой полезно просто скопировать рабочую папку как резервную.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">Зависят от точности описания</h3>
+          <p class="card-text">Фраза «сделай красиво и современно» даёт случайный результат. Надёжнее указать стиль, цвета, отказ от эмодзи и конкретный список разделов.</p>
+        </article>
+      </div>
+
+      <div class="checklist">
+        <p class="checklist-title">Проверка за две минуты</p>
+        <ul class="checklist-list">
+          <li>Открыть файл в браузере и нажать каждую кнопку.</li>
+          <li>Сузить окно до ширины телефона и посмотреть, не разъехалось ли.</li>
+          <li>Открыть предпросмотр печати: не рвутся ли таблицы и карточки.</li>
+          <li>Убедиться, что страница работает без интернета — для одного HTML это норма.</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <strong>Чего они не делают.</strong>
+        <ul class="limits-list">
+          <li>Не публикуют сайт в интернете: файл остаётся на компьютере.</li>
+          <li>Не гарантируют точность в юридических, медицинских и финансовых вопросах.</li>
+          <li>Не заменяют резервную копию перед крупными изменениями.</li>
+          <li>Не хранят ваши данные локально: запросы уходят провайдеру модели.</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <strong>Куда уходят файлы.</strong> Содержимое папки и ваши сообщения передаются на серверы выбранного провайдера модели. Не держите в рабочей папке пароли, ключи доступа, банковские документы и чужие персональные данные. Для рабочих задач заранее уточните правила конфиденциальности вашей организации.
+      </div>
+    </section>
+
+    <!-- 6. Частые вопросы -->
+    <section class="section" id="faq" aria-labelledby="faq-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="faq-heading">Частые вопросы</h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>
+            <span>Нужно ли знать программирование, чтобы этим пользоваться</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Нет. Ваша задача — понятно сформулировать цель, открыть готовый результат и сказать, что стоит поправить. Полезно уверенно обращаться с папками и файлами, но писать код вручную не требуется.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Нужен ли ключ доступа и сколько это стоит</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Сами инструменты открытые и бесплатные, лицензия MIT. Платить приходится за модель: ключ провайдера или подписка на его сервис. У некоторых провайдеров есть бесплатные лимиты, но условия и цены меняются — сверяйтесь с официальными страницами перед началом работы.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Чем они отличаются от Codex и Claude Code</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Класс тот же: агент читает папку проекта и правит файлы. Отличие — экосистема и интерфейс. Codex привязан к аккаунту OpenAI, Claude Code — к Anthropic, а DeepSeek Harness и MiMo Code запускаются локально и настраиваются под выбранного провайдера моделей. Для первых шагов это даёт больше свободы, но и чуть больше настройки.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Чем MiMo Code отличается от MiMo Desktop</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">MiMo Code живёт в терминале: лёгкий, быстрый, но требует привычки к текстовым командам. MiMo Desktop — отдельное окно с предпросмотром файлов, ближе к обычному приложению. Основа у них общая, поэтому переход между ними не требует переучиваться.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Как показать готовую страницу знакомым</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Если это один автономный HTML-файл, просто перешлите его в мессенджере или по почте — человек откроет его у себя. Если нужна обычная ссылка, файл выкладывают на бесплатный сервис вроде GitHub Pages или Netlify; инструмент подскажет шаги. Только не публикуйте страницы с личными данными.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Работает ли это без интернета</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Готовая страница — да, если в ней нет внешних библиотек и шрифтов. Сам агент — нет: модель работает по сети, поэтому без подключения он не отвечает. Это стоит учитывать, если вы работаете в поездке.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>
+            <span>Безопасно ли открывать папку с документами</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </summary>
+          <p class="faq-answer">Начните с пустой папки. DeepSeek Harness ограничивает работу открытой папкой и спрашивает подтверждение на рискованные команды, но привычка делать копию перед крупными изменениями всё равно надёжнее любых настроек. И не держите рядом пароли и ключи.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 7. Тренажёр -->
+    <section class="section quiz-section" id="quiz" aria-labelledby="quiz-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="quiz-heading">Тренажёр: какой формат выбрать</h2>
+        <p class="section-lead">Пять коротких ситуаций. Выберите вариант и посмотрите пояснение.</p>
+      </div>
+
+      <div class="quiz-card">
+        <div id="quizApp" class="hidden">
+          <div class="quiz-meta">
+            <span id="quizCounter">Ситуация 1 из 5</span>
+            <div class="quiz-progress-bar" id="quizProgressBar" role="progressbar" aria-label="Пройдено ситуаций" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+              <div class="quiz-progress-fill" id="quizProgressFill" style="width: 20%;"></div>
+            </div>
+          </div>
+
+          <p class="quiz-question" id="quizQuestion" tabindex="-1"></p>
+
+          <div class="quiz-options" id="quizOptions" role="group" aria-labelledby="quizQuestion"></div>
+
+          <div class="quiz-feedback hidden" id="quizFeedback" role="status" aria-live="polite">
+            <span class="quiz-feedback-title" id="quizFeedbackTitle"></span>
+            <span id="quizFeedbackText"></span>
+          </div>
+
+          <div class="quiz-actions hidden" id="quizActions">
+            <button type="button" class="btn-primary" id="quizNextBtn">Следующая ситуация</button>
+          </div>
+        </div>
+
+        <div id="quizSummary" class="quiz-summary hidden" tabindex="-1">
+          <p class="quiz-summary-score" id="quizScoreText"></p>
+          <p class="quiz-summary-note" id="quizScoreNote"></p>
+          <button type="button" class="btn-primary" id="quizRestartBtn">Пройти ещё раз</button>
+        </div>
+
+        <noscript>
+          <p class="noscript-note">Тренажёр работает на JavaScript. Без него шпаргалка остаётся полностью читаемой, но ситуации и кнопки не показываются — это нормально.</p>
+        </noscript>
+      </div>
+    </section>
+
+    <!-- Подвал -->
+    <footer class="footer">
+      <p class="footer-main">Шпаргалка для первого знакомства с ИИ-агентами. Подготовлено совместно: Gemini (Neon) и DeepSeek. Проверено в декабре 2026 года.</p>
+      <p class="footer-note">Это неофициальная памятка. Версии, цены и условия доступа меняются быстро — сверяйтесь с документацией проектов. Ссылки на источники ниже.</p>
+      <ul class="sources">
+        <li><a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">DeepSeek Harness на GitHub</a></li>
+        <li><a href="https://www.npmjs.com/package/@deepseek-ai/dsh" target="_blank" rel="noopener noreferrer">Пакет @deepseek-ai/dsh</a></li>
+        <li><a href="https://github.com/XiaomiMiMo/MiMo-Code" target="_blank" rel="noopener noreferrer">MiMo Code на GitHub</a></li>
+        <li><a href="https://www.npmjs.com/package/@mimo-ai/cli" target="_blank" rel="noopener noreferrer">Пакет @mimo-ai/cli</a></li>
+        <li><a href="https://mimo.mi.com/docs/en-US/updates/feature/desktop.md" target="_blank" rel="noopener noreferrer">Документация MiMo Desktop</a></li>
+      </ul>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. Светлая и тёмная тема
+         ====================================================================== */
+      var THEME_KEY = 'dsh-mimo-theme';
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeBtn');
+      var themeLabel = document.getElementById('themeLabel');
+      var iconSun = document.getElementById('iconSun');
+      var iconMoon = document.getElementById('iconMoon');
+
+      function applyTheme(mode, persist) {
+        var isDark = mode === 'dark';
+
+        if (isDark) {
+          root.setAttribute('data-theme', 'dark');
+        } else {
+          root.removeAttribute('data-theme');
+        }
+
+        iconSun.classList.toggle('hidden', !isDark);
+        iconMoon.classList.toggle('hidden', isDark);
+        themeLabel.textContent = isDark ? 'Светлая тема' : 'Тёмная тема';
+        themeBtn.setAttribute('aria-label', isDark ? 'Включить светлую тему' : 'Включить тёмную тему');
+
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, mode);
+          } catch (e) {
+            /* Игнорируем недоступный localStorage */
+          }
+        }
+      }
+
+      applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+
+      themeBtn.addEventListener('click', function () {
+        var isDark = root.getAttribute('data-theme') === 'dark';
+        applyTheme(isDark ? 'light' : 'dark', true);
+      });
+
+      /* Пока пользователь не выбрал тему вручную, следуем за системной */
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var onSystemThemeChange = function (event) {
+          var stored = null;
+          try {
+            stored = localStorage.getItem(THEME_KEY);
+          } catch (e) {
+            stored = null;
+          }
+          if (!stored) {
+            applyTheme(event.matches ? 'dark' : 'light', false);
+          }
+        };
+
+        if (typeof mq.addEventListener === 'function') {
+          mq.addEventListener('change', onSystemThemeChange);
+        } else if (typeof mq.addListener === 'function') {
+          mq.addListener(onSystemThemeChange);
+        }
+      }
+
+      /* ======================================================================
+         2. Печать / PDF с раскрытием всех пунктов FAQ
+         ====================================================================== */
+      var printBtn = document.getElementById('printBtn');
+      var faqItems = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+      var savedFaqStates = [];
+
+      function expandFaqForPrint() {
+        savedFaqStates = [];
+        faqItems.forEach(function (item) {
+          savedFaqStates.push(item.open);
+          item.open = true;
+        });
+      }
+
+      function restoreFaqAfterPrint() {
+        faqItems.forEach(function (item, index) {
+          if (typeof savedFaqStates[index] === 'boolean') {
+            item.open = savedFaqStates[index];
+          }
+        });
+      }
+
+      window.addEventListener('beforeprint', expandFaqForPrint);
+      window.addEventListener('afterprint', restoreFaqAfterPrint);
+
+      printBtn.addEventListener('click', function () {
+        window.print();
+      });
+
+      /* ======================================================================
+         3. Копирование короткого ответа (с запасным вариантом через execCommand)
+         ====================================================================== */
+      function fallbackCopy(text) {
+        return new Promise(function (resolve, reject) {
+          var textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.top = '-1000px';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+
+          try {
+            var ok = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            if (ok) {
+              resolve();
+            } else {
+              reject(new Error('copy failed'));
+            }
+          } catch (err) {
+            document.body.removeChild(textarea);
+            reject(err);
+          }
+        });
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return fallbackCopy(text);
+      }
+
+      var copyButtons = Array.prototype.slice.call(document.querySelectorAll('.btn-copy'));
+
+      copyButtons.forEach(function (button) {
+        var timerId = null;
+
+        button.addEventListener('click', function () {
+          var targetId = button.getAttribute('data-copy-target');
+          var defaultLabel = button.getAttribute('data-default-label') || 'Скопировать';
+          var target = document.getElementById(targetId);
+          var label = button.querySelector('span');
+
+          if (!target || !label) {
+            return;
+          }
+
+          copyText(target.textContent.trim()).then(function () {
+            label.textContent = 'Скопировано';
+            if (timerId) {
+              clearTimeout(timerId);
+            }
+            timerId = setTimeout(function () {
+              label.textContent = defaultLabel;
+            }, 2000);
+          }).catch(function () {
+            label.textContent = 'Не получилось';
+          });
+        });
+      });
+
+      /* ======================================================================
+         4. Доступный тренажёр
+         ====================================================================== */
+      var formats = [
+        { id: 'chat', label: 'Обычный ИИ-чат' },
+        { id: 'visual', label: 'DeepSeek Harness (браузер) или MiMo Desktop' },
+        { id: 'terminal', label: 'MiMo Code в терминале' },
+        { id: 'two-step', label: 'Сначала чат, потом агент' }
+      ];
+
+      var cases = [
+        {
+          question: 'Нужно придумать и отшлифовать текст поздравления. Страниц и файлов не будет — только слова.',
+          correct: 'chat',
+          explanation: 'Когда результат — сам текст и размышления, обычный чат быстрее: не нужно создавать проект и файлы.'
+        },
+        {
+          question: 'Вы впервые открываете такой инструмент, командной строки побаиваетесь, а за вечер нужна аккуратная страница-визитка.',
+          correct: 'visual',
+          explanation: 'Визуальный интерфейс в браузере или отдельном окне даёт привычную среду без чёрного экрана. Для первого проекта так проще и нагляднее.'
+        },
+        {
+          question: 'Вы каждый день работаете в терминале и хотите лёгкий инструмент, который живёт прямо в консоли без отдельного окна.',
+          correct: 'terminal',
+          explanation: 'Для этого и сделан MiMo Code: он не требует отдельного окна и работает с файлами напрямую в консоли.'
+        },
+        {
+          question: 'Сначала хочется обсудить структуру памятки и отточить формулировки, а потом собрать всё в автономный HTML-файл.',
+          correct: 'two-step',
+          explanation: 'Разумный порядок: обсудить замысел и тексты в чате, а сборку поручить агенту, который сразу создаст готовый файл.'
+        },
+        {
+          question: 'Нужно доработать готовую HTML-шпаргалку и настроить инструмент под свои повторяющиеся задачи с помощью профилей и плагинов, работая в визуальном интерфейсе.',
+          correct: 'visual',
+          explanation: 'Работа в визуальном интерфейсе с профилями, скиллами и плагинами под повторяющиеся задачи — сильная сторона DeepSeek Harness в браузере.'
+        }
+      ];
+
+      var quizApp = document.getElementById('quizApp');
+      var quizSummary = document.getElementById('quizSummary');
+      var quizCounter = document.getElementById('quizCounter');
+      var quizProgressBar = document.getElementById('quizProgressBar');
+      var quizProgressFill = document.getElementById('quizProgressFill');
+      var quizQuestion = document.getElementById('quizQuestion');
+      var quizOptions = document.getElementById('quizOptions');
+      var quizFeedback = document.getElementById('quizFeedback');
+      var quizFeedbackTitle = document.getElementById('quizFeedbackTitle');
+      var quizFeedbackText = document.getElementById('quizFeedbackText');
+      var quizActions = document.getElementById('quizActions');
+      var quizNextBtn = document.getElementById('quizNextBtn');
+      var quizScoreText = document.getElementById('quizScoreText');
+      var quizScoreNote = document.getElementById('quizScoreNote');
+      var quizRestartBtn = document.getElementById('quizRestartBtn');
+
+      var currentIndex = 0;
+      var score = 0;
+      var answered = false;
+
+      function labelFor(id) {
+        for (var i = 0; i < formats.length; i += 1) {
+          if (formats[i].id === id) {
+            return formats[i].label;
+          }
+        }
+        return id;
+      }
+
+      function renderQuestion(focusQuestion) {
+        var item = cases[currentIndex];
+        answered = false;
+
+        var progressPercent = Math.round(((currentIndex + 1) / cases.length) * 100);
+        quizCounter.textContent = 'Ситуация ' + (currentIndex + 1) + ' из ' + cases.length;
+        quizProgressFill.style.width = (((currentIndex + 1) / cases.length) * 100) + '%';
+        quizProgressBar.setAttribute('aria-valuenow', String(progressPercent));
+        quizQuestion.textContent = item.question;
+
+        quizOptions.innerHTML = '';
+
+        formats.forEach(function (format) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'quiz-btn';
+          button.textContent = format.label;
+          button.setAttribute('data-choice', format.id);
+          button.setAttribute('aria-disabled', 'false');
+          button.addEventListener('click', onChoose);
+          quizOptions.appendChild(button);
+        });
+
+        quizFeedback.classList.add('hidden');
+        quizFeedback.classList.remove('quiz-feedback--correct', 'quiz-feedback--amber');
+        quizFeedbackTitle.textContent = '';
+        quizFeedbackText.textContent = '';
+        quizActions.classList.add('hidden');
+
+        quizNextBtn.textContent = currentIndex === cases.length - 1 ? 'Посмотреть итог' : 'Следующая ситуация';
+
+        if (focusQuestion) {
+          quizQuestion.focus();
+        }
+      }
+
+      function onChoose() {
+        if (answered) {
+          return;
+        }
+        answered = true;
+
+        var choice = this.getAttribute('data-choice');
+        var item = cases[currentIndex];
+        var isCorrect = choice === item.correct;
+        var buttons = Array.prototype.slice.call(quizOptions.children);
+
+        buttons.forEach(function (button) {
+          var buttonChoice = button.getAttribute('data-choice');
+          button.setAttribute('aria-disabled', 'true');
+
+          if (buttonChoice === item.correct) {
+            button.classList.add('is-correct');
+          } else if (buttonChoice === choice) {
+            button.classList.add('is-wrong');
+          } else {
+            button.classList.add('is-faded');
+          }
+        });
+
+        /* Сначала показываем область обратной связи, затем записываем текст для надёжного объявления в aria-live */
+        quizFeedback.classList.remove('hidden');
+
+        if (isCorrect) {
+          score += 1;
+          quizFeedback.classList.add('quiz-feedback--correct');
+          quizFeedbackTitle.textContent = 'Верно.';
+        } else {
+          quizFeedback.classList.add('quiz-feedback--amber');
+          quizFeedbackTitle.textContent = 'Удобнее подойдёт: ' + labelFor(item.correct) + '.';
+        }
+
+        quizFeedbackText.textContent = item.explanation;
+        quizActions.classList.remove('hidden');
+      }
+
+      quizNextBtn.addEventListener('click', function () {
+        if (currentIndex < cases.length - 1) {
+          currentIndex += 1;
+          renderQuestion(true);
+        } else {
+          showSummary();
+        }
+      });
+
+      function showSummary() {
+        quizApp.classList.add('hidden');
+        quizSummary.classList.remove('hidden');
+        quizScoreText.textContent = 'Ситуаций разобрано: ' + cases.length + '. Точных совпадений: ' + score + ' из ' + cases.length + '.';
+
+        if (score === cases.length) {
+          quizScoreNote.textContent = 'Вы уверенно различаете форматы: чат для текста, визуальный интерфейс для сборки и настройки, терминал для привычной работы в консоли.';
+        } else if (score >= cases.length - 1) {
+          quizScoreNote.textContent = 'Почти всё верно. Главное правило: для текста — чат, для наглядной сборки файлов — визуальный интерфейс, для консоли — MiMo Code.';
+        } else if (score >= Math.ceil(cases.length / 2)) {
+          quizScoreNote.textContent = 'Общий принцип понятен. Если сомневаетесь, начинайте с визуального интерфейса — в нём нагляднее видны все шаги и подтверждения.';
+        } else {
+          quizScoreNote.textContent = 'Форматы легко перепутать. Запомните простое правило: текст — чат, файлы в наглядном окне — визуальный интерфейс, консоль — MiMo Code.';
+        }
+
+        quizSummary.focus();
+      }
+
+      quizRestartBtn.addEventListener('click', function () {
+        currentIndex = 0;
+        score = 0;
+        quizSummary.classList.add('hidden');
+        quizApp.classList.remove('hidden');
+        renderQuestion(true);
+      });
+
+      /* Показываем тренажёр только когда скрипт действительно работает */
+      quizApp.classList.remove('hidden');
+      renderQuestion(false);
+    })();
+  </script>
+</body>
+</html>
